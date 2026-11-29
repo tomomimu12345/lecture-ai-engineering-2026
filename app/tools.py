@@ -83,6 +83,40 @@ def get_lecture_summary(lecture: int) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def make_quiz(lecture: int, count: int = 3) -> str:
+    """指定した回の要点からクイズを作る。
+
+    lecture は 1 始まりの講義回、count は 1〜10 の問題数。
+    第99回のような存在しない回や範囲外の問題数が指定されたら、分かりやすい
+    エラー文と利用可能な回・指定可能な問題数を返す。
+    """
+    available = sorted(
+        int(path.stem)
+        for path in (DATA_DIR / "lectures").glob("*.md")
+        if path.stem.isdigit()
+    )
+    if lecture not in available:
+        return f"第{lecture}回のクイズは作れません。利用可能な回: {', '.join(f'第{i}回' for i in available)}"
+    if not 1 <= count <= 10:
+        return "問題数 count は1以上10以下で指定してください。"
+
+    summary = get_lecture_summary(lecture)
+    points = [
+        line.split("：", 1)[1].strip()
+        for line in summary.splitlines()
+        if line.startswith(("1. ", "2. ", "3. ", "4. ", "5. ", "6. "))
+        and "：" in line
+    ]
+    if not points:
+        points = ["この回の主要な概念と使い方を説明してください。"]
+
+    questions = points[:count]
+    lines = [f"# 第{lecture}回 クイズ", ""]
+    for index, point in enumerate(questions, start=1):
+        lines.append(f"{index}. 次の要点を説明できるか確認してください: {point}")
+    return "\n".join(lines)
+
+
 def search_materials(query: str) -> str:
     """第1〜3回の本講義資料を検索し、関連ページの本文・タイトル・ページ番号を返す。
 

@@ -39,6 +39,22 @@ def test_lecture_summary():
     assert "まだありません" in tools.get_lecture_summary(99)
 
 
+def test_make_quiz_reports_out_of_range_lecture():
+    assert "第99回のクイズは作れません" in tools.make_quiz(99)
+    assert "利用可能な回" in tools.make_quiz(99)
+
+
+def test_make_quiz_reports_out_of_range_count():
+    assert "count は1以上10以下" in tools.make_quiz(2, count=11)
+
+
+def test_make_quiz_creates_requested_number_of_questions():
+    quiz = tools.make_quiz(2, count=3)
+    assert "第2回 クイズ" in quiz
+    question_lines = [line for line in quiz.splitlines() if len(line) >= 2 and line[:2] in {"1.", "2.", "3."}]
+    assert len(question_lines) == 3
+
+
 def test_default_question_of_lecture1_is_answerable_from_glossary():
     """第1回の既定の質問（app.ask）は、第3回のエージェントが用語集で正しく答えられること。"""
     from app.ask import DEFAULT_QUESTION
