@@ -80,7 +80,7 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：発展1（Gemini API の疎通、plan・apply、Lambda 経由の回答とログを確認）
+- どこまで進んだか：発展1の記録とNova Liteへの復元・復元後のLambdaログ確認まで完了
 - やったこと：Bedrock 呼び出しを Gemini API に置き換えるコードを作り、API キーを Secrets Manager から読み込む設定と、そのシークレットだけを読める IAM 権限を追加した。不要になった Bedrock 呼び出し・共有ロール引き受けの権限も外した。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：月額推論費の試算は、月 20,000 回（100 人 × 1 日 10 回 × 20 日）、ログ 3 件の平均（入力 約 94・出力 約 202 トークン／回）、Nova Lite の単価（入力 $0.06・出力 $0.24／100 万トークン）を前提に約 $1.08。Bedrock の推論分のみで、ほかの AWS サービス料金は含まない。
 - AI ツールを使った箇所と、自分で確かめた範囲：Copilot に Gemini 接続コードと Terraform の IAM・環境変数設定を依頼。Terraform validate と Python 構文確認は通過した。自分で Gemini API の curl と Terraform plan/apply を実行し、Lambda 経由の回答とログも確認した。
@@ -105,7 +105,7 @@
 - plan の差分：`Plan: 1 to add, 1 to change, 1 to destroy.`。Gemini 用の Secrets Manager 読み取りポリシーを追加し、Bedrock と共有ロールのポリシーを削除、Lambda を in-place 更新（コード、環境変数、モデル ID）。
 - 観測した失敗と、その原因・修正の根拠：HTTP/API エラーはなかった。背景の質問は `finishReason: MAX_TOKENS` で回答が途中で終わった。`maxOutputTokens` を 512 に設定しているため、回答が上限に達したと考えられる。
 - 動作の結果（Lambda のログなど）：`Apply complete! Resources: 1 added, 1 changed, 1 destroyed.`。curl は成功（入力 9・出力 87・合計 96 トークン）。Lambda ログでも3回とも `Using model: gemini-3.5-flash-lite` を確認。入力/出力トークンは順に 2/11、20/176、204/508、実行時間は 3029.20 ms、1032.26 ms、2225.78 ms。最初の実行は Init Duration 379.51 ms、最大メモリ使用量は 91 MB。最後の回答はトークン上限で途中終了した。
-- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
+- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：`Plan: 1 to add, 1 to change, 1 to destroy.`。`Apply complete! Resources: 1 added, 1 changed, 1 destroyed.`。Bedrock 権限を再作成し、Gemini 用の IAM 権限を削除、Lambda を Nova Lite に戻した。復元後のログでも `Using model: us.amazon.nova-lite-v1:0` と `Bedrock response` を確認（入力 2・出力 29・合計 31 トークン）。Gemini のシークレット自体は Secrets Manager に保存。
 
 ### 発展2 の記録
 
