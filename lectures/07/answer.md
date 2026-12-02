@@ -80,7 +80,7 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：発展1の記録とNova Liteへの復元・復元後のLambdaログ確認まで完了
+- どこまで進んだか：発展2の2-1を完了。CLI変更による差分もTerraform設定を正として再applyし、Blue（バージョン1）に戻した
 - やったこと：Bedrock 呼び出しを Gemini API に置き換えるコードを作り、API キーを Secrets Manager から読み込む設定と、そのシークレットだけを読める IAM 権限を追加した。不要になった Bedrock 呼び出し・共有ロール引き受けの権限も外した。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：月額推論費の試算は、月 20,000 回（100 人 × 1 日 10 回 × 20 日）、ログ 3 件の平均（入力 約 94・出力 約 202 トークン／回）、Nova Lite の単価（入力 $0.06・出力 $0.24／100 万トークン）を前提に約 $1.08。Bedrock の推論分のみで、ほかの AWS サービス料金は含まない。
 - AI ツールを使った箇所と、自分で確かめた範囲：Copilot に Gemini 接続コードと Terraform の IAM・環境変数設定を依頼。Terraform validate と Python 構文確認は通過した。自分で Gemini API の curl と Terraform plan/apply を実行し、Lambda 経由の回答とログも確認した。
@@ -111,13 +111,13 @@
 
 <!-- 発展2 まで進んだら書きます。plan やログは、必要な部分を貼り付けてかまいません（アカウント ID・メールアドレスは伏せます。plan は STEP 3 の手順 5 のコマンドの結果から貼ります）。 -->
 
-- 2-1 判断の基準（Green を出す前に決めたもの）：
-- 2-1 Green の変更：
-- 2-1 各段階の plan の最後の行（エイリアス化・カナリア・切り替え・切り戻し）：
-- 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：
-- 2-1 切り替えたか、切り戻したか、その理由：
-- 2-1 切り戻しにかかった時間：
-- 2-1 Terraform を通さずに切り戻したときの plan と、どちらにそろえたか：
+- 2-1 判断の基準（Green を出す前に決めたもの）：エラーが 0 件、コールドスタートを除く Green の応答時間が Blue の 2 倍以内、回答が質問に沿っていること。Green の応答が最低 3 件集まってから判断し、3 件未満なら追加で呼び出す。
+- 2-1 Green の変更：`terraform.tfvars` の `model_id` を Nova Lite（`us.amazon.nova-lite-v1:0`）から Nova Micro（`us.amazon.nova-micro-v1:0`）に変更。バージョン1（Blue）はLiteのまま、バージョン2（Green）にMicroを設定した。
+- 2-1 各段階の plan の最後の行（エイリアス化・カナリア・切り替え・切り戻し）：エイリアス化 `Plan: 3 to add, 3 to change, 2 to destroy.`。apply 完了（3 added, 3 changed, 2 destroyed）、初回のLambdaバージョンは `1`。全体切り替え `Plan: 0 to add, 1 to change, 0 to destroy.`。apply 完了（0 added, 1 changed, 0 destroyed）、最新バージョンは `2`。切り戻し apply は0 added, 1 changed, 0 destroyed。
+- 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：1回目はバージョン1が28回、バージョン2が2回。2回目はバージョン1が27回、バージョン2が3回。合計60回中、バージョン1が55回、バージョン2が5回。ログではバージョン1がNova Lite、バージョン2がNova Microで、エラーは見当たらない。Greenの回答はいずれも「Hello」への挨拶で、質問に沿っていた。バージョン2のDurationは、コールドスタート2回が 2760.18 ms（Init Duration 359.24 ms）と 2602.12 ms（Init Duration 401.95 ms）、それ以外の3回は 459.24 ms、504.86 ms、476.75 ms。コールドスタートを除く平均はBlue 741.73 ms（53回）、Green 480.28 ms（3回）で、Greenは今回のログでは約35%短かった。サンプルが少ないため一般的に速いとは断定できないが、決めた「Blueの2倍以内」の基準は満たした。
+- 2-1 切り替えたか、切り戻したか、その理由：Greenが判断基準を満たしたため全体切り替えをapplyし、30回すべてバージョン2と確認。その後、`model_id` はNova Microのまま `stable_version` を1に戻してBlueへ切り戻しapplyし、30回すべてバージョン1になることも確認。
+- 2-1 切り戻しにかかった時間：`time terraform apply` の real は 12.327 秒。
+- 2-1 Terraform を通さずに切り戻したときの plan と、どちらにそろえたか：CLIでエイリアスをバージョン2に変更後、planは `Plan: 0 to add, 1 to change, 0 to destroy.`。`aws_lambda_alias.live` の `function_version` が `"2" -> "1"`。Terraform設定（バージョン1）を正として、保存したplanをapplyし、実環境をバージョン1に戻した（0 added, 1 changed, 0 destroyed）。
 - 2-2 使った AI と、指示（貼り付け）：
 - 2-2 ① デプロイの報告と、自分の判断：
 - 2-2 ② カナリアの状況の報告と、自分の判断：
